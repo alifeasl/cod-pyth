@@ -634,7 +634,7 @@ def apply(t):
             camera(5.6, 1.3, 6.6)
         else:
             k = kp(t, [(15.6, 0.), (16.4, 1.)])
-            camera(lerp(5.6, 6.45, k), lerp(1.3, .85, k), lerp(6.4, 2.5, k))
+            camera(lerp(5.6, 6.5, k), lerp(1.3, .62, k), lerp(6.6, 2.5, k))
         return
     # ------------------------------------------------------------ 21–32  THE CHASE (wide side shot)
     if t < 32:
@@ -756,10 +756,10 @@ def apply(t):
             up = kp(t, [(34.15, 0.), (35.9, 1.)])        # heads rise together, same speed
             mouth = kp(t, [(35.7, 0.), (35.9, 1.)])
             stomp = kp(t, [(33.95, .5), (34.05, .04)])
-            rooster(t, 4.75, face=1, feet=((-.12, 0), (-.3, stomp)), neck=lerp(0, -55, up), headr=lerp(0, -40, up),
-                    look=(0, 1) if up > .05 else (1, 0), beak=lerp(0, 28, mouth), tail=sway, lean=lerp(0, 10, up))
+            rooster(t, 4.75, face=1, feet=((-.12, 0), (-.3, stomp)), neck=lerp(0, 45, up), headr=lerp(0, 40, up),
+                    look=(.3, 1) if up > .05 else (1, 0), beak=lerp(0, 28, mouth), tail=sway, lean=lerp(0, 8, up))
             # falfel tilts his head up in sync
-            pose(F['body'], rot=lerp(0, -34, up) * 1)
+            pose(F['body'], rot=lerp(0, 34, up))
             F['root'].scale = (-1, 1, 1)
             pose(F['pupil'], x=0, z=.035)
         return
@@ -877,7 +877,7 @@ while i < len(ARGS):
     if a == '--anim':
         r.resolution_percentage = int(os.environ.get('PCT', '100'))
         r.filepath = os.path.join(os.environ.get('OUT', HERE), 'f')
-        r.image_settings.file_format = 'PNG'
+        r.image_settings.file_format = 'PNG'; r.use_overwrite = False; r.use_placeholder = True
         scene.frame_start = int(os.environ.get('START', '0')); scene.frame_end = int(os.environ.get('END', str(NF - 1)))
         bpy.ops.render.render(animation=True)
     i += 1
