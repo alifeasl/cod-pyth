@@ -622,7 +622,7 @@ def apply(t):
         kk = PP(t, 41.6, 42.5)
         ring.scale = (lerp(.6, 1.7, kk),) * 3 if kk < 1 else (0, 1, 0); ring.location = (GLASS_BACK_X + .25, -1.3, 1.1)
         glass_back.rotation_euler = (0, -math.radians(math.sin((t - 41.6) * 50) * 6 * (1 - kk)), 0)
-        EVENTS['hits']['glass'] = 41.6
+        EVENTS['hits'].setdefault('glass', round(t, 4))     # first rendered frame where the beak touches the glass
     else:
         glass_back.rotation_euler = (0, 0, 0)
 
