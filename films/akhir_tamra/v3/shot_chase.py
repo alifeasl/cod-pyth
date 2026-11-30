@@ -182,7 +182,7 @@ def W(v, loc, deg=0., pivot=None):
 # ====================================================================== timing
 X0 = TEA_X + 7.6            # Dahroor starts off the right of frame
 T_JAM = 2.10
-HOP0, HOP_MID, HOP1 = 1.02, 1.24, 1.46     # Filfil's hop: take-off, inside the handle loop, landing
+HOP0, HOP_MID, HOP1 = .98, 1.26, 1.58      # Filfil's hop: take-off, inside the handle loop (hangs there a beat), landing
 # the run: accelerate, full speed, dive at the end (rig origin x); x at the jam is solved below so the head lands in the loop
 def run_x(t, xj):
     return spl(t, [(-.4, X0 + 1.3), (0, X0 + .35), (.45, X0 - .75), (1.2, X0 - 2.9), (1.8, X0 - 4.55), (T_JAM, xj), (T_JAM + .1, xj - .45)])   # full speed INTO the impact
@@ -190,7 +190,7 @@ STRIDE = .48                # distance travelled per step (one foot's contact)
 DIVE0 = 1.86                # last push-off: from here both feet leave the table
 STANCE = .42                # fraction of a foot's cycle on the ground (running)
 
-EVENTS = {'steps': [], 'air_steps': [], 'jam': T_JAM, 'lid': [T_JAM, T_JAM + .2, T_JAM + .34], 'legs_stop': [2.98, 3.22], 'roll': [0.0, 2.2], 'hop': [1.02, 1.24, 1.46], 'blinks': [3.72, 3.98], 'realise': 4.3}
+EVENTS = {'steps': [], 'air_steps': [], 'jam': T_JAM, 'lid': [T_JAM, T_JAM + .2, T_JAM + .34], 'legs_stop': [2.98, 3.22], 'roll': [0.0, 2.2], 'hop': [.98, 1.26, 1.58], 'blinks': [3.72, 3.98], 'realise': 4.3}
 
 def solve_jam():
     """rig x at the jam so the head sits in the handle loop (pose evaluated at the jam)"""
@@ -289,12 +289,13 @@ def apply(t):
     spd = clamp(abs(run_x(t + .02, xj) - run_x(t - .02, xj)) / .04 / 2.6) if t < T_JAM else 0.
     # ---------------- Filfil's ball: rolls left, straight under the handle, out of frame
     # roll -> squash (wind-up) -> short hop arcing THROUGH the middle of the handle loop -> land -> roll out of frame
-    bx = spl(t, [(-.3, X0 - .2), (0, X0 - 1.1), (.85, HOLE.x + 1.25), (HOP0, HOLE.x + 1.0), (HOP_MID, HOLE.x), (HOP1, HOLE.x - 1.1), (1.85, HOLE.x - 2.6), (2.3, TEA_X - 5.5)])
+    bx = spl(t, [(-.3, X0 - .2), (0, X0 - 1.1), (.8, HOLE.x + 1.25), (HOP0, HOLE.x + .95), (HOP_MID - .07, HOLE.x + .1), (HOP_MID + .07, HOLE.x - .1), (HOP1, HOLE.x - 1.1), (1.9, HOLE.x - 2.6), (2.3, TEA_X - 5.5)])
     R_ = BALL_D / 2
     if t < HOP0:
-        bz = R_; k = clamp((t - (HOP0 - .16)) / .16); sq = 1 - .28 * math.sin(math.pi * k * .5) ** 2   # squash before take-off
+        bz = R_; k = clamp((t - (HOP0 - .2)) / .2); sq = 1 - .36 * math.sin(math.pi * k * .5) ** 2    # clear squash before take-off
     elif t < HOP1:
-        u = (t - HOP0) / (HOP1 - HOP0); bz = R_ + (HOLE.z - R_) * 4 * u * (1 - u)                     # arc, apex = loop centre
+        u = (t - HOP0) / (HOP1 - HOP0); w = 2 * u - 1; u = .5 + .5 * math.copysign(abs(w) ** 1.7, w)     # slow near the apex: hangs in the loop
+        bz = R_ + (HOLE.z - R_) * 4 * u * (1 - u)                                                      # arc, apex = loop centre
         sq = 1 + .12 * math.sin(math.pi * u) if u < .25 or u > .75 else 1.0                            # stretch on the way up/down
     else:
         k = clamp((t - HOP1) / .14); bz = R_; sq = 1 - .22 * math.sin(math.pi * k)                     # land
