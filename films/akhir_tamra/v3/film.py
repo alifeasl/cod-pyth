@@ -80,6 +80,8 @@ for i in range(10):
     z = -.1 - random.random() * 1.5; xa = -1 + random.random() * 8
     stroke(lip, [(xa + k * .3, z + math.sin(k) * .02) for k in range(9)], line=random.choice(['#B25C2C', '#7E3618']), w=40, closed=False, la=.35)
 stroke(lip, [(-1, -3.3), (TABLE_L, -3.3), (TABLE_L, .02), (-1, .02)], line=None, fill='#C9955C', w=0)
+stroke(lip, [(TABLE_L, .35), (TABLE_L + .25, .35), (TABLE_L + .25, -1.6), (TABLE_L, -1.6)], line=INK, fill='#7E3618', w=22)      # table end + leg on the lip
+stroke(lip, [(TABLE_L + .35, -1.6), (TABLE_L + .75, -1.6), (TABLE_L + .68, -3.25), (TABLE_L + .42, -3.25)], line=INK, fill='#6E2E12', w=22)
 ring = gobj('ring', None, d=-1.3)
 for k in range(3):
     for a0, a1 in ((-55, 55), (125, 235)):
@@ -152,6 +154,9 @@ SPOON_ROT = math.degrees(math.atan2(dz, -dxn)) - 180
 P['plate'].location = (PX, 1.0, .05); P['spoon'].location.y = .7
 PLATE_RIM_L = Vector((PX - 1.25, 0, .21))                 # see-saw pivot
 GLASS_BACK_X = .62; glass_back.location = (GLASS_BACK_X, .95, 0)
+APEX_Z = 6.2                                               # top of the date's flight
+HUG = tuple(float(v) for v in os.environ.get('HUG', '-30,100').split(','))   # far arm/paw angles that hold the date on his chest
+WAVE_A = float(os.environ.get('WAVE_A', '125'))             # far arm raised to wave at Dahroor
 BRAKE_X = .78                                              # Filfil brakes here (rig origin; body centre ≈ 1.15), by the istikan
 # rest offsets (relative to each rig origin) for IK targets
 hedge.location = (0, -.5, H_Z); rooster.location = (0, .2, R_Z); bpy.context.view_layer.update()
@@ -163,7 +168,7 @@ for k in list(H_OFF): H_OFF[k] = H_OFF[k] - hedge.location
 for k in list(R_OFF): R_OFF[k] = R_OFF[k] - rooster.location
 CXH = h_pt(150, 300).x * SH            # Filfil body centre from his rig origin
 CXR = r_pt(520, 300).x * SR            # Dahroor body centre
-H_LOC = {'fist': h_pt(254, 281), 'spike': h_pt(160, 112), 'mouth': h_pt(206, 236)}   # drawing points in rig-local space
+H_LOC = {'nfist': h_pt(210, 292), 'fist': h_pt(254, 281), 'spike': h_pt(160, 112), 'mouth': h_pt(206, 236)}   # drawing points in rig-local space
 R_LOC = {'beak': r_pt(286, 160), 'head': r_pt(330, 150)}
 def mir(v, face, cx):
     v = v.copy()
@@ -326,25 +331,27 @@ def apply(t):
     sway = math.sin(t * 2.0) * 3
     # ================================================= 1. 0-6  THE LAST DATE
     if t < 6.0:
-        k = kp(t, [(0, 0.), (1.9, 0.), (3.3, 1.)])
-        cam_at(lerp(PX, PX + .7, k), lerp(.28, 1.35, k), lerp(1.7, 7.4, k))
+        # 0-2.0 WIDE: table top, its edge and part of a leg, plate + istikan, Dahroor guarding the date
+        # 2.0-3.7 CUT to the close-up: a feather flicks the dust off the date; 3.7 CUT back to the medium shot
+        if t < 2.0: cam_at(2.7, .25, 9.4)            # low enough to show the table edge and the top of its leg
+        elif t < 3.7: cam_at(PX, .28, 1.7)
+        else: cam_at(PX + .7, 1.35, 7.4)
         date.location = (PX, -1.3, .17)
-        if .15 < t < 1.9:   # a feather flicks the dust off
+        if 2.15 < t < 3.7:
             feather.scale = (1, 1, 1)
-            fx = kp(t, [(.15, PX + 1.3), (.55, PX + .25), (.8, PX + .4), (1.0, PX + .2), (1.2, PX + .4), (1.9, PX + 1.6, 'in')])
+            fx = kp(t, [(2.15, PX + 1.3), (2.55, PX + .25), (2.8, PX + .4), (3.0, PX + .2), (3.2, PX + .4), (3.7, PX + 1.6, 'in')])
             feather.location = (fx, .4, .42 + math.sin(t * 14) * .03); feather.rotation_euler = (0, -math.radians(-12 + math.sin(t * 14) * 14), 0)
-        if .9 < t < 1.9:
-            kk = PP(t, .9, 1.9); dust.scale = (1, 1, 1); dust.location = (PX - .1 - kk * .5, .3, .45 + kk * .35)
+        if 2.9 < t < 3.7:
+            kk = PP(t, 2.9, 3.7); dust.scale = (1, 1, 1); dust.location = (PX - .1 - kk * .5, .3, .45 + kk * .35)
         set_spoon(V(PX - .9, .05), 4)                      # spoon lying on the table in front of the plate
         # Dahroor guards with pride (chin up, eyes closed), opens one eye now and then to check
         proud = t < 4.2
         dahroor(t, RX_GUARD, head=-8 if proud else 4, neck=-4 if proud else 2, expr='proud' if proud else None, chest=math.sin(t * 2.2) * .01)
         # Filfil peeks over the table lip, sees the date ... then spots the spoon
         lip.scale = (1, 1, 1)
-        rise = kp(t, [(0, -1.6), (3.5, -1.6), (4.1, -.95, 'out')])
-        look = 'sneak' if t < 5.0 else 'look_up'
-        filfil(t, 1.55, z=rise, expr='sneak', head=kp(t, [(4.1, 0.), (4.9, 0.), (5.3, -14.)]))
-        if t > 5.0: show_expr('Filfil_', 'Filfil_sneak_back' if t < 5.2 else 'Filfil_sneak')
+        rise = kp(t, [(0, -1.6), (4.0, -1.6), (4.5, -.95, 'out')])                 # peeks over the edge, sees the date (4.6)
+        filfil(t, 1.55, z=rise, expr='sneak', head=kp(t, [(4.5, 0.), (5.05, 0.), (5.4, -14.)]))   # ... then spots the spoon (5.3)
+        if t > 5.05: show_expr('Filfil_', 'Filfil_sneak_back' if t < 5.25 else 'Filfil_sneak')
         return
     # ================================================= 2. 6-13  THE SPOON (approved shot, strengthened pull)
     if t < 13.0:
@@ -427,12 +434,14 @@ def apply(t):
             # under the upturned glass: sits comfortably, waves, brings the date to his mouth
             GX = 2.15 - CXH
             sit = PP(t, 14.6, 15.0)
-            wave = 17.4 < t < 18.3
-            to_mouth = kp(t, [(18.4, 0.), (19.2, 1.)])
-            filfil(t, GX, drop=-.08 * sit, lean=-4, head=kp(t, [(16.8, 0.), (17.2, 8.), (19.2, 14.)]), expr='smile' if t > 16.6 else 'sneak_back',
-                   arm=(lerp(-20, 60, to_mouth), lerp(10, 40, to_mouth)),
-                   arm_near=(lerp(0, 110, PP(t, 17.4, 17.6)) + (math.sin(t * 16) * 25 if wave else 0), 30) if 17.4 < t < 18.4 else None)
-            date_from('Paw.Far', 'fist')
+            wave = 16.5 < t < 18.5
+            to_mouth = kp(t, [(18.7, 0.), (19.35, 1.)])
+            hug = kp(t, [(14.7, 0.), (15.1, 1.)])
+            filfil(t, GX, drop=-.08 * sit, lean=-4, head=kp(t, [(16.3, 0.), (16.7, 8.), (19.35, 14.)]), expr='smile' if t > 16.3 else 'sneak_back',
+                   arm=(lerp(0, WAVE_A, PP(t, 16.3, 16.55)) * (1 - PP(t, 18.5, 18.7)) + (math.sin(t * 15) * 18 if wave else 0),
+                        (math.sin(t * 15 + 1.2) * 30 if wave else 0)),                                            # the free paw waves at Dahroor
+                   arm_near=(26 * to_mouth, 34 * to_mouth))                                                      # this paw hugs the date to his chest
+            date_from('Paw.Near', 'nfist', -.06 + .05 * to_mouth)          # on his chest, below the smile; up to the mouth at the end
             if t > 19.45:   # glass whisked away -> he curls up and rolls off (chase begins)
                 filfil(t, GX + 1.6 * EASE['in'](PP(t, 19.8, 21.0)), curl=1 if t > 19.75 else 0, roll=-(t - 19.75) * 520)
                 if t > 19.75: date.scale = (0, 1, 0)
@@ -529,7 +538,8 @@ def apply(t):
         return
     # ================================================= 5. 31-39  THE DATE TAKES OFF (locked-off camera)
     if t < 39.0:
-        cam_at(2.9, 1.55, 7.6)
+        if 33.0 <= t < 35.2: pass          # follow-cam on the date (set below, once the date is placed)
+        else: cam_at(2.9, 1.55, 7.6)
         glass_back.scale = (1.35, 1, 1.35)
         pivot = V(PLATE_RIM_L.x, PLATE_RIM_L.z)
         flip = kp(t, [(32.65, 0.), (32.75, 1., 'out')])
@@ -554,11 +564,14 @@ def apply(t):
                 date.rotation_euler = (0, -math.radians(kk * 700), 0)
             elif t < 32.75:
                 date.location = (bowl.x, -1.3, bowl.z + .08)
-            else:   # launched straight up out of frame, falls back at 37.6 onto his spike at 39.0
+            else:   # launched: rises (ease-out) to the top at 34.3, hangs, starts to fall (35.2); later drops onto his spike at 39.0
                 kk = PP(t, 32.75, 39.0)
-                zz = lerp(bowl.z + .08, 9.0, EASE['out'](PP(kk, 0, .3))) if kk < .45 else lerp(9.0, 0, 0)
-                if kk >= .45: zz = lerp(9.0, 1.45, EASE['in'](PP(kk, .75, 1.0))) if kk > .75 else 9.0
+                if t < 34.3: zz = lerp(bowl.z + .08, APEX_Z, EASE['out'](PP(t, 32.75, 34.3)))
+                elif t < 35.2: zz = APEX_Z - .55 * EASE['in'](PP(t, 34.3, 35.2))
+                elif t < 38.3: zz = 9.0                                                   # off screen above them
+                else: zz = lerp(5.0, 1.45, EASE['in'](PP(t, 38.3, 39.0)))
                 date.location = (lerp(bowl.x, BRAKE_X + .2, kk), -1.3, zz); date.rotation_euler = (0, -math.radians(kk * 1500), 0)
+                if 33.0 <= t < 35.2: cam_at(date.location.x + .3, zz - .35, 4.2)            # follow the date up
         # Dahroor arrives (31.0-32.45), stomps on the handle end (32.65), then both heads rise together
         if t < 32.45:
             kk = PP(t, 31.0, 32.45)
@@ -570,7 +583,7 @@ def apply(t):
         else:
             rx = handle_end.x + .15 - R_OFF['f_front'].x
             stomp = kp(t, [(32.45, .35), (32.6, .45), (32.68, 0.)])
-            up = kp(t, [(32.85, 0.), (33.6, 1.)])
+            up = kp(t, [(32.85, 0.), (33.6, 1.)]) - .45 * kp(t, [(38.45, 0.), (39.0, 1.)])     # eyes follow it up ... and back down
             front = V(handle_end.x + .12, handle_end.z + stomp)
             dahroor(t, rx, feet=(front, None), neck=lerp(0, -10, up), head=lerp(0, -38, up), expr='surprised_up' if t > 32.8 else None, foot_rot=0)
             T['r_back'].location = V(rx, R_Z) + R_OFF['f_back']

@@ -12,10 +12,10 @@ HIT = EV['hits'].get('glass', 41.6)
 
 # 1. the last date (0-6)
 put(sfx, chime(), .2, .25)
-put(sfx, swish(.9), .3, .25); put(sfx, chime(3400), 1.35, .12)                               # feather flick, dust
+put(sfx, swish(.9), 2.3, .25); put(sfx, chime(3400), 3.35, .12)                               # (cut to close-up) feather flick, dust
 phrase(.8, 6.0, 92, [0, None, 2, None, 3, None, 2, None, 0, None, None, None, 4, None, 3, None], -12, .38,
        drums=['D', None, None, None, 't', None, None, None])
-put(sfx, pluck(hz(HIJ[7]), .4), 4.15, .3); put(sfx, pluck(hz(HIJ[9]), .4), 5.25, .3)          # he spots the date ... then the spoon
+put(sfx, pluck(hz(HIJ[7]), .4), 4.6, .3); put(sfx, pluck(hz(HIJ[9]), .4), 5.3, .3)            # he spots the date ... then the spoon
 # 2. the spoon (6-13)
 phrase(6.0, 7.6, 104, [0, None, 1, None, 2, None, 3, None], -12, .38, drums=['D', None, 't', None])
 put(sfx, wood(.8), 7.6, .7)                                                                  # toe on the bowl
@@ -49,9 +49,10 @@ put(sfx, swish(31.25 - 19.75), 19.75, .25)                                      
 # 5. the date takes off (31-39)
 put(sfx, swish(.35), 31.0, .5); put(sfx, pop(), 31.4, .5)
 for k in range(4): put(sfx, wood(2.0 - k * .2), 31.95 + k * .1, .3)
-put(sfx, wood(.6), 32.68, .9); put(sfx, slide(300, 1500, 1.6), 32.75, .25)
+put(sfx, wood(.6), 32.68, .9); put(sfx, slide(300, 1500, 1.55), 32.75, .25); put(sfx, chime(2400), 34.3, .18)   # up ... top of the flight
 x = T(3.0); put(mus, np.sin(2 * np.pi * hz(HIJ[9]) * x) * (.5 + .5 * np.sin(2 * np.pi * 7 * x)) * np.minimum(1, x / .3) * np.minimum(1, (3 - x) / .3), 33.0, .12)
-put(sfx, slide(1600, 400, 1.4), 37.6, .25); put(sfx, pop(), 39.0, .6)
+put(sfx, slide(1500, 1200, .8), 34.4, .12)                                                  # hangs, starts to fall
+put(sfx, slide(1600, 400, .7), 38.3, .3); put(sfx, pop(), 39.0, .6)                      # drops onto the spike
 # 6. the punchline (39-45)
 put(sfx, pluck(hz(HIJ[4]), .4), 39.65, .35); put(sfx, pluck(hz(HIJ[5]), .4), 40.3, .35)
 put(sfx, chime(1800), 40.8, .3)                                                              # he spots the reflection
