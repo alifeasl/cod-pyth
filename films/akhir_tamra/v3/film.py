@@ -376,10 +376,14 @@ def apply(t):
         set_spoon(V(PX - .9, .05), 4)                      # spoon lying on the table in front of the plate
         # Dahroor guards with pride (chin up, eyes closed), opens one eye now and then to check
         proud = t < 4.2
-        dahroor(t, RX_GUARD, head=-8 if proud else 4, neck=-4 if proud else 2, expr='proud' if proud else None, chest=math.sin(t * 2.2) * .01)
+        # alive idle: breathing (chest), slow weight sway (lean), neck/head/tail follow it LATER (overlapping action), small chin settle
+        sw = lambda tt: math.sin(tt * 2 * math.pi / 4.6)
+        breath = math.sin(t * 2 * math.pi / 2.4)
+        dahroor(t, RX_GUARD, lean=-3.0 * sw(t - .0) - 1.5, neck=(-4 if proud else 2) - 2.5 * sw(t - .18), head=(-8 if proud else 4) + 3.5 * sw(t - .40) + 1.5 * breath,
+                tail=6 * sw(t - .55) + 2 * math.sin(t * 2 * math.pi / 1.7), expr='proud' if proud else None, chest=.035 * breath)
         # Filfil peeks over the table lip, sees the date ... then spots the spoon
         lip.scale = (1, 1, 1)
-        rise = kp(t, [(0, -2.6), (3.9, -2.6), (4.5, -.95, 'out')])                 # peeks over the edge, sees the date (4.6)
+        rise = kp(t, [(0, -2.6), (3.9, -2.6), (4.35, -.8, 'out'), (4.6, -.95)])                 # peeks over the edge, sees the date (4.6)
         filfil(t, 1.55, z=rise, expr='sneak', head=kp(t, [(4.5, 0.), (5.05, 0.), (5.4, -14.)]))   # ... then spots the spoon (5.3)
         if t > 5.05: show_expr('Filfil_', 'Filfil_sneak_back' if t < 5.25 else 'Filfil_sneak')
         return
