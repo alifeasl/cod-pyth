@@ -12,9 +12,14 @@ put(sfx, swish(h0 - .05), 0.0, .3); put(sfx, swish(.8), h1, .3)                 
 put(sfx, boing(240, .35), h0 - .05, .45); put(sfx, slide(500, 1400, hm - h0), h0, .2); put(sfx, slide(1400, 600, h1 - hm), hm, .2)
 put(sfx, pop(), h1, .4)                                                          # lands
 for st in EV['steps']: put(sfx, wood(.9 + (st * 13) % .25), st, .4)             # Dahroor's feet on the table (contact frames)
-put(sfx, thunk(), EV['jam'], .9); put(sfx, boing(110, .7), EV['jam'] + .02, .5)
+def clank(f0=1900, dur=.22):                                              # short metallic tick (teapot)
+    x = T(dur); sig = sum(np.sin(2 * np.pi * f0 * r * x + k) * np.exp(-x * (28 + 18 * k)) / (k + 1) for k, r in enumerate((1, 2.76, 5.4, 8.9)))
+    return sig * np.minimum(1, x / .0015)
+put(sfx, clank(), EV['jam'], .8)                                           # ON the contact frame
+put(sfx, thunk(), EV['jam'], .6); put(sfx, boing(110, .6), EV['jam'] + .06, .35)
+put(sfx, clank(2600, .08), EV['lid'][1], .35); put(sfx, clank(2900, .06), EV['lid'][2], .2)   # lid lands, little rattle
 for st in EV['air_steps']: put(sfx, swish(.12), st, .25)                         # pedalling in the air
-put(sfx, wood(1.3), 2.8, .2); put(sfx, wood(1.1), 3.15, .2)                      # one leg stops, then the other
+put(sfx, wood(1.3), EV['legs_stop'][0], .2); put(sfx, wood(1.1), EV['legs_stop'][1], .2)                      # one leg stops, then the other
 put(sfx, chime(3200), EV['blinks'][0], .1); put(sfx, chime(3200), EV['blinks'][1], .1)
 put(sfx, slide(1400, 300, .6), EV['realise'], .35)
 mix = mus + sfx; mix *= np.clip((5.0 - np.arange(n) / SR) / .3, 0, 1)

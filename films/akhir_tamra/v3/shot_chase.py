@@ -31,8 +31,10 @@ for k in ('plate', 'date', 'spoon', 'glass'): P[k].scale = (0, 1, 0)
 TEA_X = 0.0
 teapot = gobj('teapot', None, x=TEA_X, d=1.2)
 stroke(teapot, cr([(-1.25, .05), (-1.45, .85), (-1.15, 1.6), (-.45, 1.95), (.45, 1.95), (1.15, 1.6), (1.45, .85), (1.25, .05)], 6), line=INK, fill='#D6D2C6', w=30)
-stroke(teapot, cr([(-.55, 1.95), (-.45, 2.2), (0, 2.3), (.45, 2.2), (.55, 1.95)], 5, False), line=INK, fill='#BDB8AA', w=26)
-stroke(teapot, ell(0, 2.42, .15, .12, 14), line=INK, fill='#9A958A', w=22)
+lid = gobj('teaLid', None, x=TEA_X, d=1.15)
+stroke(lid, cr([(-.55, 1.95), (-.45, 2.2), (0, 2.3), (.45, 2.2), (.55, 1.95)], 5, False), line=INK, fill='#BDB8AA', w=26)
+stroke(lid, ell(0, 2.42, .15, .12, 14), line=INK, fill='#9A958A', w=22)
+boil(lid, .03)
 stroke(teapot, cr([(1.35, 1.0), (1.95, 1.35), (2.3, 1.95), (2.15, 2.05), (1.85, 1.55), (1.3, 1.35)], 5), line=INK, fill='#C9C4B6', w=26)
 stroke(teapot, cr([(-.8, 1.45), (-.55, 1.7), (-.25, 1.78)], 4, False), line='#FFFFFF', w=60, closed=False, la=.8)
 stroke(teapot, ell(0, .9, .55, .32, 30), line=None, fill='#5E9AC0', w=0, fa=.6)
@@ -42,7 +44,7 @@ hp = [(-1.2, 1.6), (-2.05, 1.7), (-2.45, 1.35), (-2.2, .95), (-1.38, .98)]
 stroke(handle, cr(hp, 6, False), line=INK, w=110, closed=False, taper=False)
 stroke(handle, cr(hp, 6, False), line='#B7B2A4', w=72, closed=False, taper=False)
 TS = 1.3                                                       # teapot scale: the handle loop sits at Dahroor's head height
-for o in (teapot, handle): o.scale = (-TS, 1, TS)              # mirrored: handle on the right, facing the chase
+for o in (teapot, handle, lid): o.scale = (-TS, 1, TS)              # mirrored: handle on the right, facing the chase
 HOLE = Vector((TEA_X + 1.78 * TS, 0, 1.30 * TS))               # centre of the handle loop (world)
 speed = gobj('speed', None, d=-1.0)
 for k in range(3): stroke(speed, [(.1 + k * .05, -.18 + k * .18), (.75 + k * .1, -.18 + k * .18)], line='#8E6A48', w=18, closed=False, la=.7)
@@ -183,12 +185,12 @@ T_JAM = 2.10
 HOP0, HOP_MID, HOP1 = 1.02, 1.24, 1.46     # Filfil's hop: take-off, inside the handle loop, landing
 # the run: accelerate, full speed, dive at the end (rig origin x); x at the jam is solved below so the head lands in the loop
 def run_x(t, xj):
-    return spl(t, [(-.4, X0 + 1.3), (0, X0 + .35), (.45, X0 - .75), (1.2, X0 - 2.9), (1.8, X0 - 4.55), (T_JAM, xj)])   # already running as he enters
+    return spl(t, [(-.4, X0 + 1.3), (0, X0 + .35), (.45, X0 - .75), (1.2, X0 - 2.9), (1.8, X0 - 4.55), (T_JAM, xj), (T_JAM + .1, xj - .45)])   # full speed INTO the impact
 STRIDE = .48                # distance travelled per step (one foot's contact)
 DIVE0 = 1.86                # last push-off: from here both feet leave the table
 STANCE = .42                # fraction of a foot's cycle on the ground (running)
 
-EVENTS = {'steps': [], 'air_steps': [], 'jam': T_JAM, 'roll': [0.0, 2.2], 'hop': [1.02, 1.24, 1.46], 'blinks': [3.72, 3.98], 'realise': 4.3}
+EVENTS = {'steps': [], 'air_steps': [], 'jam': T_JAM, 'lid': [T_JAM, T_JAM + .2, T_JAM + .34], 'legs_stop': [2.98, 3.22], 'roll': [0.0, 2.2], 'hop': [1.02, 1.24, 1.46], 'blinks': [3.72, 3.98], 'realise': 4.3}
 
 def solve_jam():
     """rig x at the jam so the head sits in the handle loop (pose evaluated at the jam)"""
@@ -199,13 +201,36 @@ def solve_jam():
     return HOLE.x - hd.x, HOLE.z - hd.z
 
 BODY = {'deg': 0.}
+NECK_BASE = {'neck': 0., 'head': 0.}
+FOLD_LOG = {}
+def pin_head():
+    """the neck folds (extra bend) so the head stays exactly in the loop while the body keeps moving behind it;
+    the head counter-rotates so it keeps its angle in the handle"""
+    def head_x(extra):
+        brot('Neck', NECK_BASE['neck'] + extra); brot('Head', NECK_BASE['head'] - extra)
+        dg = ev(); re = rooster.evaluated_get(dg); pb = re.pose.bones['Head']
+        return (re.matrix_world @ (pb.matrix @ pb.bone.matrix_local.inverted() @ HEAD)).x
+    lo, hi = -70., 70.
+    s_lo = head_x(lo) - HEAD_W.x; s_hi = head_x(hi) - HEAD_W.x
+    for _ in range(16):
+        mid = (lo + hi) / 2; v = head_x(mid) - HEAD_W.x
+        if (v > 0) == (s_lo > 0): lo, s_lo = mid, v
+        else: hi = mid
+    head_x((lo + hi) / 2); NECK_BASE['extra'] = (lo + hi) / 2
+
+def pin_head_xz():
+    for _ in range(3):        # fold the neck for x, then lift/lower the body for the small z error, repeat
+        pin_head()
+        dg = ev(); re = rooster.evaluated_get(dg); pb = re.pose.bones['Head']
+        hz = (re.matrix_world @ (pb.matrix @ pb.bone.matrix_local.inverted() @ HEAD)).z
+        rooster.location.z += HEAD_W.z - hz
 def pose_upper(t, spd):
     """lean, neck, head, wing, tail: driven by speed + dive (overlapping timing)"""
     dive = clamp((t - 1.75) / (T_JAM - 1.75))
     lean = 9 * spd + 26 * dive * dive
     brot('Chest', lean); BODY['lean'] = lean; BODY['deg'] = lean
-    brot('Neck', spl(t, [(0, 0.), (.4, -6.), (1.5, -8.), (1.8, -6.), (T_JAM, -16.)]))      # constant after the jam: head stays in the loop
-    brot('Head', spl(t, [(0, 0.), (.4, -4.), (1.5, -6.), (1.8, -2.), (T_JAM, -10.)]))
+    NECK_BASE['neck'] = spl(t, [(0, 0.), (.4, -6.), (1.5, -8.), (1.8, -6.), (T_JAM, -16.)]); brot('Neck', NECK_BASE['neck'])
+    NECK_BASE['head'] = spl(t, [(0, 0.), (.4, -4.), (1.5, -6.), (1.8, -2.), (T_JAM, -10.)]); brot('Head', NECK_BASE['head'])
     brot('Wing', spl(t, [(0, 0.), (.3, -18.), (1.9, -16.), (T_JAM, -26.), (T_JAM + .25, -6.), (3.2, -4.)]) + (math.sin(t * 19) * 9 * spd))
     brot('Tail', math.sin(t * 2.0 - .6) * 4 + 6 * spd)
 
@@ -221,7 +246,7 @@ def build_table(xj):
         ph += d / (2 * STRIDE); prev = x; tab.append((t, ph)); t += DT
     return tab
 def air_speed(t):
-    return 2.6 * (1 - clamp((t - 2.35) / .8)) ** 1.5                 # legs slow down gradually after the jam
+    return max(0., spl(t, [(T_JAM, 2.6), (2.6, 2.4), (2.8, 1.7), (3.05, 1.1), (3.35, 0.)]))   # pedalling slows: full step, shorter step, stop
 def phase(t):
     i = min(len(TAB) - 1, max(0, int(t / DT))); return TAB[i][1]
 def time_of_phase(p):
@@ -233,7 +258,7 @@ def time_of_phase(p):
     return TAB[lo][0]
 
 OFF = {'L': 0., 'R': .5}
-STOP = {'R': 2.8, 'L': 3.15}          # back leg stops first, then the front one
+STOP = {'R': 2.98, 'L': 3.22}         # back leg stops first, then the front one
 def foot_world(s_, t, xj):
     """ankle + toe world targets. On the ground: planted (locked) during stance; swing: lift + forward arc.
     In the air (after the jam): the same cycle around the hip, amplitude dying out when that leg stops."""
@@ -280,6 +305,8 @@ def apply(t):
     # ---------------- Dahroor
     pose_upper(t, spd)
     if t <= T_JAM:
+        rooster.pose.bones['Chest'].scale = (1, 1, 1)
+        lid.location.z = 0; lid.rotation_euler = (0, 0, 0)
         x = run_x(t, xj)
         p = phase(t); crouch = -.2                                                    # running on bent knees (legs are drawn straight)
         bob = -.045 * math.cos(4 * math.pi * p) * spd + crouch                  # down on each contact, up on push-off
@@ -291,13 +318,24 @@ def apply(t):
         POLE.location = (x + 3.0, RY, R_Z + 1.0)
         face(None)
     else:
-        # stuck: head fixed in the loop, body tips up around it, legs keep running in the air
-        tip = spl(t, [(T_JAM, 0.), (T_JAM + .22, 34.), (3.1, 32.), (3.6, 28.), (5.0, 27.)]) + spring(t, T_JAM, 5., 3., 6.)   # body tips UP behind the stuck head
-        base = Vector((xj, RY, R_Z + zj))
+        # IMPACT: head pinned in the loop; the chest keeps going ~3 frames (neck compresses, tail whips up),
+        # rebounds a little, then the body tips up behind the stuck head and the legs keep running in the air
+        d = spl(t, [(T_JAM - .1, .45), (T_JAM, 0.), (T_JAM + .12, -.11), (T_JAM + .3, .05), (T_JAM + .48, -.015), (T_JAM + .7, 0.)])   # > ~.12 folds the neck past ~12 deg and tears the tail edge
+        tip = spl(t, [(T_JAM, 0.), (T_JAM + .14, 2.), (T_JAM + .36, 34.), (3.1, 32.), (3.45, 28.), (5.0, 28.)]) + spring(t, T_JAM + .3, 4., 3., 6.)
+        base = Vector((xj + d, RY, R_Z + zj))
         rooster.location = rot2(base, tip, HEAD_W); rooster.location.y = RY
-        rooster.rotation_euler = (0, -math.radians(tip), 0); BODY['deg'] = BODY['lean'] + tip
+        rooster.rotation_euler = (0, -math.radians(tip), 0)
+        squash = clamp(-d / .11)                                   # 1 at full compression
+        squash *= 0 if os.environ.get('NO_CHEST') else 1
+        brot('Chest', BODY['lean'] + 7 * squash); BODY['deg'] = BODY['lean'] + 7 * squash + tip
+        rooster.pose.bones['Chest'].scale = (1 + .1 * squash, 1 - .1 * squash, 1 + .1 * squash)   # body squashes against the stuck neck
+        brot('Tail', math.sin(t * 2.0 - .6) * 4 + spring(t, T_JAM + .04, 0. if os.environ.get('NO_TAIL') else 16., 2.0, 3.5))      # tail whips up, settles (>~18 deg folds the tail mesh)
+        lid.location.z = max(0., math.sin(math.pi * clamp((t - T_JAM) / .2)) * .16) + max(0., math.sin(math.pi * clamp((t - T_JAM - .24) / .1)) * .04)
+        lid.rotation_euler = (0, -math.radians(spring(t, T_JAM, 6., 5., 9.)), 0)
+        if not os.environ.get('NO_FOLD'): pin_head_xz()
+        FOLD_LOG[round(t, 3)] = NECK_BASE.get('extra', 0.)
         for s_ in ('L', 'R'):
-            amp = clamp(1 - (t - STOP[s_]) / .3)        # each leg winds down as it stops
+            amp = clamp(1 - (t - STOP[s_]) / .3) * spl(t, [(T_JAM, 1.), (2.62, 1.), (2.8, .6), (3.0, .55)])   # 2nd step shorter; each leg winds down as it stops
             p = phase(t) + OFF[s_]; c = p - math.floor(p)
             dx = -math.cos(2 * math.pi * c) * STRIDE * .55 * amp; dz = max(0., math.sin(2 * math.pi * c)) * .3 * amp
             hang = (1 - amp) * .06                         # then the legs just hang
@@ -333,11 +371,11 @@ json.dump(EVENTS, open(os.path.join(HERE, 'chase_events.json'), 'w'), indent=1)
 def bake():
     for f in range(NF):
         apply(f / FPS)
-        for o in [rooster, ball, speed] + list(T.values()) + [POLE]:
+        for o in [rooster, ball, speed, lid] + list(T.values()) + [POLE]:
             for prop in ('location', 'rotation_euler', 'scale'): o.keyframe_insert(prop, frame=f)
         for o in [ball] + list(EXPR.values()): o.keyframe_insert('hide_render', frame=f)
         for pb in rooster.pose.bones:
-            for prop in ('location', 'rotation_quaternion'): pb.keyframe_insert(prop, frame=f)
+            for prop in ('location', 'rotation_quaternion', 'scale'): pb.keyframe_insert(prop, frame=f)
     for o in bpy.data.objects:
         ad = o.animation_data
         if ad and ad.action:
@@ -362,6 +400,13 @@ if '--check' in ARGS:
     hd = re.matrix_world @ (pb.matrix @ pb.bone.matrix_local.inverted() @ HEAD)
     print('CHECK planted-foot slide max %.4f at t=%.2f over %d planted frames  -> %s' % (worst, worst_t, plants, 'OK' if worst < .01 else 'FAIL'))
     print('CHECK head vs handle loop after the jam: %.3f (should be < 0.12)' % Vector((hd.x - HOLE.x, 0, hd.z - HOLE.z)).length)
+    worst_h = 0.
+    for f in range(int(T_JAM * FPS) + 1, NF):
+        sc.frame_set(f); dg = ev(); re = rooster.evaluated_get(dg); pb = re.pose.bones['Head']
+        hd = re.matrix_world @ (pb.matrix @ pb.bone.matrix_local.inverted() @ HEAD); worst_h = max(worst_h, ((hd.x - HOLE.x) ** 2 + (hd.z - HOLE.z) ** 2) ** .5)
+        if f <= int(T_JAM * FPS) + 8: print('CHECK impact f%d neck fold %.1f deg chest x %.3f head x %.3f' % (f, NECK_BASE.get('extra', 0) if False else 0, (re.matrix_world @ re.pose.bones['Chest'].head).x, hd.x))
+    print('CHECK head stays pinned in the loop for the rest of the shot: max drift %.3f -> %s' % (worst_h, 'OK' if worst_h < .03 else 'FAIL'))
+    print('CHECK neck fold (deg) after impact:', [(k, round(v, 1)) for k, v in sorted(FOLD_LOG.items()) if k < T_JAM + .6][::2])
     print('CHECK steps', len(EVENTS['steps']), 'air steps', len(EVENTS['air_steps']))
 for n_, vl in layers.items():
     for m in ('SET', 'CHARS', 'FRONT'): vl.layer_collection.children[m].exclude = (m != n_)
