@@ -23,6 +23,8 @@ random.seed(3)
 # ====================================================================== SET (back layer)
 lib.build_set()
 P = lib.build_props()
+# solid wall-colour fill far behind everything: when the camera tilts down, depth layers slide against each other and could expose gaps
+_bf = gobj('backfill', None, d=16.0); stroke(_bf, [(-40, -30), (40, -30), (40, 30), (-40, 30)], line=None, fill='#D9A86C', w=0)
 TABLE_L = 0.0                                   # visible left end of the table
 end = gobj('table_end', None, d=1.9)            # paints over the long table: wall + floor beyond its left end, leg, end grain
 stroke(end, [(-14, .35), (TABLE_L, .35), (TABLE_L, -3.2), (-14, -3.2)], line=None, fill='#C9955C', w=0)
@@ -128,6 +130,11 @@ for n in ('Filfil_sneak', 'Filfil_sneak_back', 'Filfil_smile', 'Filfil_proud', '
 bpy.ops.mesh.primitive_plane_add(size=1); ball = bpy.context.object; ball.name = 'Filfil ball'
 ball.rotation_euler = (math.pi / 2, 0, 0); ball.data.materials.append(tex_mat('ball', os.path.join(HERE, 'assets_expr', 'Filfil_ball.png')))
 BALL_D = .95; ball.scale = (BALL_D, BALL_D, 1); ball.hide_render = True
+# the date as a textured plane (so it sits BETWEEN Filfil's chest and his fingers) + a fingers-only copy of his fist that draws over it
+bpy.ops.mesh.primitive_plane_add(size=1); date_m = bpy.context.object; date_m.name = 'date mesh'
+date_m.rotation_euler = (math.pi / 2, 0, 0); date_m.data.materials.append(tex_mat('date mesh', os.path.join(HERE, 'assets_expr', 'date.png')))
+DATE_M_S = .8; date_m.scale = (.52 * DATE_M_S, .34 * DATE_M_S, 1); date_m.hide_render = True
+paw_cover = overlay(H_ART, hedge, 'Filfil_pawcover'); paw_cover.location = H_ART.location + Vector((0, -.2, 0))
 
 def sheet(box, s):
     left, top, right, bottom = box
@@ -156,7 +163,8 @@ PLATE_RIM_L = Vector((PX - 1.25, 0, .21))                 # see-saw pivot
 GLASS_BACK_X = .62; glass_back.location = (GLASS_BACK_X, .95, 0)
 APEX_Z = 6.2                                               # top of the date's flight
 HUG = tuple(float(v) for v in os.environ.get('HUG', '-30,100').split(','))   # far arm/paw angles that hold the date on his chest
-WAVE_A = float(os.environ.get('WAVE_A', '125'))             # far arm raised to wave at Dahroor
+OPEN_TILT = float(os.environ.get('OPEN_TILT', '8')); OPEN_Z = float(os.environ.get('OPEN_Z', '1.0')); LIP_DROP = float(os.environ.get('LIP_DROP', '0.35'))
+WAVE_A = float(os.environ.get('WAVE_A', '50'))             # far arm raised to wave at Dahroor
 BRAKE_X = .78                                              # Filfil brakes here (rig origin; body centre ≈ 1.15), by the istikan
 # rest offsets (relative to each rig origin) for IK targets
 hedge.location = (0, -.5, H_Z); rooster.location = (0, .2, R_Z); bpy.context.view_layer.update()
@@ -168,7 +176,7 @@ for k in list(H_OFF): H_OFF[k] = H_OFF[k] - hedge.location
 for k in list(R_OFF): R_OFF[k] = R_OFF[k] - rooster.location
 CXH = h_pt(150, 300).x * SH            # Filfil body centre from his rig origin
 CXR = r_pt(520, 300).x * SR            # Dahroor body centre
-H_LOC = {'nfist': h_pt(210, 292), 'fist': h_pt(254, 281), 'spike': h_pt(160, 112), 'mouth': h_pt(206, 236)}   # drawing points in rig-local space
+H_LOC = {'chest': h_pt(182, 286), 'nfist': h_pt(210, 292), 'fist': h_pt(254, 281), 'spike': h_pt(160, 112), 'mouth': h_pt(206, 236)}   # drawing points in rig-local space
 R_LOC = {'beak': r_pt(286, 160), 'head': r_pt(330, 150)}
 def mir(v, face, cx):
     v = v.copy()
@@ -192,7 +200,7 @@ cam.rotation_euler = (math.pi / 2, 0, 0)
 world = bpy.data.worlds.new('W'); sc.world = world; world.color = lib.lin('#E2B77E')
 r = sc.render; r.engine = 'BLENDER_EEVEE'; r.resolution_x, r.resolution_y = 1920, 1080
 sc.eevee.taa_render_samples = 16; sc.view_settings.view_transform = 'Standard'; r.film_transparent = True
-CHAR_OBJS = {rooster, hedge, R_ART, H_ART, ball} | set(EXPR.values()) | set(T.values())
+CHAR_OBJS = {rooster, hedge, R_ART, H_ART, ball, date_m, paw_cover} | set(EXPR.values()) | set(T.values())
 cols = {n: bpy.data.collections.new(n) for n in ('SET', 'CHARS', 'FRONT')}
 for c in cols.values(): sc.collection.children.link(c)
 for o in list(sc.collection.objects):
@@ -247,7 +255,11 @@ def spoon_at(bowl, rot, dist):
     a = math.radians(rot + 180); return Vector((bowl.x + math.cos(a) * dist, 0, bowl.z + math.sin(a) * dist))
 def set_spoon(bowl, rot):
     P['spoon'].location = (bowl.x, .7, bowl.z); P['spoon'].rotation_euler = (0, -math.radians(rot), 0)
-def cam_at(x, z, s): cam.location = (x, -30, z); cam_d.ortho_scale = s
+def cam_at(x, z, s, tilt=0.):
+    """locked-off orthographic camera; tilt (deg) looks DOWN onto the table: depth layers shift against each other (parallax),
+    so the table top, the whole plate and the feet read as a surface. (x, z) = the point at depth y=.5 that stays centred."""
+    cam.rotation_euler = (math.pi / 2 - math.radians(tilt), 0, 0)
+    cam.location = (x, -30, z + math.tan(math.radians(tilt)) * 30.5); cam_d.ortho_scale = s
 def show_expr(prefix, name):
     for k, o in EXPR.items():
         if k.startswith(prefix): o.hide_render = (k != name)
@@ -255,6 +267,13 @@ def show_expr(prefix, name):
 EVENTS = {'creak': [], 'steps': [], 'rolls': [], 'hits': {}}
 DEFER = {}; CUR = {'f': 0}
 def later(fn): DEFER.setdefault(CUR['f'], []).append(fn)       # runs in pass 2, after the frame's pose is evaluated
+def date_mesh_from(bone, key, dz=0., rot=0., s=1., blend=1.):
+    def fn():
+        p = bone_point(hedge, bone, key); date_m.hide_render = False
+        if blend < 1.: p = bone_point(hedge, 'Paw.Far', 'fist').lerp(p, blend)
+        date_m.location = (p.x, -.58, p.z + dz); date_m.rotation_euler = (math.pi / 2, -math.radians(rot), 0)
+        date_m.scale = (.52 * DATE_M_S * s, .34 * DATE_M_S * s, 1)
+    later(fn)
 def date_from(bone, key, dz=0., scale=None, rot=None):
     def fn():
         p = bone_point(hedge, bone, key); date.location = (p.x, -1.3, p.z + dz)
@@ -327,13 +346,15 @@ def run_feet(t, x, face, stride=.45, lift=.35, speed=3.4, t0=0., amp=1., air=Non
 def apply(t):
     ring.scale = (0, 1, 0); speed.scale = (0, 1, 0); refl.scale = (0, 1, 0); dust.scale = (0, 1, 0); feather.scale = (0, 1, 0)
     glass_front.scale = (0, 1, 0); lip.scale = (0, 1, 0); handle.scale = (1, 1, 1)
-    date.scale = (1, 1, 1); date.rotation_euler = (0, 0, 0)
+    date.scale = (1, 1, 1); date.rotation_euler = (0, 0, 0); date_m.hide_render = True; paw_cover.hide_render = True
+    lip.location.z = 0.
     sway = math.sin(t * 2.0) * 3
     # ================================================= 1. 0-6  THE LAST DATE
     if t < 6.0:
         # 0-2.0 WIDE: table top, its edge and part of a leg, plate + istikan, Dahroor guarding the date
         # 2.0-3.7 CUT to the close-up: a feather flicks the dust off the date; 3.7 CUT back to the medium shot
-        if t < 2.0: cam_at(2.7, .25, 9.4)            # low enough to show the table edge and the top of its leg
+        if t < 2.0:       # WIDE, raised and tilted down: table top + whole plate + Dahroor's feet, front edge low in the frame
+            cam_at(2.9, OPEN_Z, 9.4, tilt=OPEN_TILT); lip.location.z = -LIP_DROP
         elif t < 3.7: cam_at(PX, .28, 1.7)
         else: cam_at(PX + .7, 1.35, 7.4)
         date.location = (PX, -1.3, .17)
@@ -349,7 +370,7 @@ def apply(t):
         dahroor(t, RX_GUARD, head=-8 if proud else 4, neck=-4 if proud else 2, expr='proud' if proud else None, chest=math.sin(t * 2.2) * .01)
         # Filfil peeks over the table lip, sees the date ... then spots the spoon
         lip.scale = (1, 1, 1)
-        rise = kp(t, [(0, -1.6), (4.0, -1.6), (4.5, -.95, 'out')])                 # peeks over the edge, sees the date (4.6)
+        rise = kp(t, [(0, -2.6), (3.9, -2.6), (4.5, -.95, 'out')])                 # peeks over the edge, sees the date (4.6)
         filfil(t, 1.55, z=rise, expr='sneak', head=kp(t, [(4.5, 0.), (5.05, 0.), (5.4, -14.)]))   # ... then spots the spoon (5.3)
         if t > 5.05: show_expr('Filfil_', 'Filfil_sneak_back' if t < 5.25 else 'Filfil_sneak')
         return
@@ -440,8 +461,11 @@ def apply(t):
             filfil(t, GX, drop=-.08 * sit, lean=-4, head=kp(t, [(16.3, 0.), (16.7, 8.), (19.35, 14.)]), expr='smile' if t > 16.3 else 'sneak_back',
                    arm=(lerp(0, WAVE_A, PP(t, 16.3, 16.55)) * (1 - PP(t, 18.5, 18.7)) + (math.sin(t * 15) * 18 if wave else 0),
                         (math.sin(t * 15 + 1.2) * 30 if wave else 0)),                                            # the free paw waves at Dahroor
-                   arm_near=(26 * to_mouth, 34 * to_mouth))                                                      # this paw hugs the date to his chest
-            date_from('Paw.Near', 'nfist', -.06 + .05 * to_mouth)          # on his chest, below the smile; up to the mouth at the end
+                   arm_near=(14 * to_mouth, 18 * to_mouth))                                                      # this paw holds the date against his chest
+            if t >= 14.7:
+                date.scale = (0, 1, 0); paw_cover.hide_render = False
+                date_mesh_from('Body', 'chest', .05 * to_mouth, rot=8 - 8 * to_mouth, blend=PP(t, 14.7, 15.1))      # middle of the chest, under the smile; lifts a touch at the end
+            else: date_from('Paw.Far', 'fist')
             if t > 19.45:   # glass whisked away -> he curls up and rolls off (chase begins)
                 filfil(t, GX + 1.6 * EASE['in'](PP(t, 19.8, 21.0)), curl=1 if t > 19.75 else 0, roll=-(t - 19.75) * 520)
                 if t > 19.75: date.scale = (0, 1, 0)
@@ -642,10 +666,10 @@ def apply(t):
 # ====================================================================== bake
 ANIM = None
 def anim_objs():
-    return [cam, P['spoon'], date, glass_front, glass_back, refl, ring, speed, feather, dust, lip, handle, ball, hedge, rooster] + list(T.values())
+    return [cam, P['spoon'], date, date_m, glass_front, glass_back, refl, ring, speed, feather, dust, lip, handle, ball, hedge, rooster] + list(T.values())
 def bake():
     last = {}
-    toggles = [H_ART, ball] + list(EXPR.values())
+    toggles = [H_ART, ball, date_m, paw_cover] + list(EXPR.values())
     for f in range(NF):
         CUR['f'] = f
         apply(f / FPS)
@@ -675,15 +699,19 @@ def bake():
     ends = [f + 1 for f in DEFER if f + 1 not in DEFER and f + 1 < NF]
     for f in ends:      # restore pass-1 values right after each deferred run, so adjusted keys don't leak forward
         CUR['f'] = -1; apply(f / FPS)
-        for o in (date, rooster, T['r_front'], T['r_back']):
+        date_m.keyframe_insert('hide_render', frame=f)
+        for o in (date, date_m, rooster, T['r_front'], T['r_back']):
             for prop in ('location', 'rotation_euler', 'scale'): o.keyframe_insert(prop, frame=f)
     for f in sorted(DEFER):
         sc.frame_set(f)
         for fn in DEFER[f]: fn()
-        for o in (date, rooster, T['r_front'], T['r_back']):
+        for o in (date, date_m, rooster, T['r_front'], T['r_back']):
             for prop in ('location', 'rotation_euler', 'scale'):
                 o.keyframe_insert(prop, frame=f)
                 fc = o.animation_data.action.fcurves
+        date_m.keyframe_insert('hide_render', frame=f)
+        for fc in date_m.animation_data.action.fcurves:
+            for kf in fc.keyframe_points: kf.interpolation = 'CONSTANT' if 'hide' in fc.data_path else 'LINEAR'
         for fc in date.animation_data.action.fcurves:
             for kf in fc.keyframe_points: kf.interpolation = 'CONSTANT'
         for o in (rooster, T['r_front'], T['r_back']):
