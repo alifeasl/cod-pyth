@@ -111,7 +111,8 @@ def filfil_mouth(pen, kind):
         pen.poly([(326, 280), (372, 298), (418, 276), (402, 308), (366, 318), (334, 304)], (130, 40, 36, 255), w=5)
         pen.poly([(352, 306), (372, 300), (392, 306), (372, 315)], (230, 110, 104, 255), ink=(230, 110, 104, 255), w=1)
     if kind == 'chew':     pen.poly([(350, 288), (372, 284), (396, 290), (386, 304), (360, 304)], (120, 36, 30, 255), w=5)
-for name, eyes, mouth in (('sneak', (1, 0), 'sly'), ('sneak_back', (-1, 0), 'sly'), ('look_up', (0, -1), 'chew'),
+for name, eyes, mouth in (('toe1', (1, .1), 'sly'), ('toe2', (1, .55), 'sly'), ('toe3', (.9, 1.0), 'sly'),
+                          ('sneak', (1, 0), 'sly'), ('sneak_back', (-1, 0), 'sly'), ('look_up', (0, -1), 'chew'),
                           ('smile', (1, -.3), 'smile'), ('proud', 'closed', 'smile'), ('surprised', (0, 0), 'chew')):
     m = Image.new('L', FS, 0); d = ImageDraw.Draw(m); eyes_mask(d); mouth_mask(d); m = m.filter(ImageFilter.GaussianBlur(1.5))
     pen = Pen(FS)
