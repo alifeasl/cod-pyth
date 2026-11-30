@@ -274,6 +274,15 @@ def date_mesh_from(bone, key, dz=0., rot=0., s=1., blend=1.):
         date_m.location = (p.x, -.58, p.z + dz); date_m.rotation_euler = (math.pi / 2, -math.radians(rot), 0)
         date_m.scale = (.52 * DATE_M_S * s, .34 * DATE_M_S * s, 1)
     later(fn)
+def date_mesh_up(k, blend=1.):
+    """date on the chest (k=0) travelling to just under his mouth (k=1); the paw rides with it"""
+    def fn():
+        c = bone_point(hedge, 'Body', 'chest'); m = bone_point(hedge, 'Head', 'mouth') + Vector((0, 0, -.12))
+        p = c.lerp(m, k)
+        if blend < 1.: p = bone_point(hedge, 'Paw.Far', 'fist').lerp(p, blend)
+        date_m.hide_render = False; date_m.location = (p.x, -.58, p.z); date_m.rotation_euler = (math.pi / 2, -math.radians(8 - 8 * k), 0)
+        date_m.scale = (.52 * DATE_M_S, .34 * DATE_M_S, 1)
+    later(fn)
 def date_from(bone, key, dz=0., scale=None, rot=None):
     def fn():
         p = bone_point(hedge, bone, key); date.location = (p.x, -1.3, p.z + dz)
@@ -432,9 +441,10 @@ def apply(t):
         return
     # ================================================= 3. 13-21  THE ISTIKAN TRICK
     if t < 21.0:
+        LIFT0, LIFT1, ROLL0, ROLL1 = 18.35, 18.75, 18.75, 19.6
         set_spoon(V(PLATE_RIM_L.x - .8 * math.cos(math.radians(14)), .07), 14 - 180)
-        in_cu = 15.9 <= t < 19.45
-        if in_cu: cam_at(2.15, .85, 3.4)
+        in_cu = 15.9 <= t < LIFT1
+        if in_cu: cam_at(2.75, 1.0, 4.7)       # both faces in frame: his look, the date, Dahroor's reaction
         else: cam_at(PX + .3, 1.3, 8.2)
         eyes_shut = t < 14.25
         # Filfil gets up (13.0-13.4), tiptoes to the plate (13.4-14.1), snatches the date (14.15)
@@ -452,36 +462,39 @@ def apply(t):
                 date_from('Paw.Far', 'fist')
             if t > 14.3: show_expr('Filfil_', 'Filfil_sneak_back')
         else:
-            # under the upturned glass: sits comfortably, waves, brings the date to his mouth
+            # under the upturned glass. Story beats (readable muted): Filfil glances sideways at Dahroor (16.0) -> raises the date to his
+            # mouth while still watching him (17.3-18.1) -> Dahroor sees the bite coming and lifts the glass in a hurry (LIFT0-LIFT1)
+            # -> Filfil squashes (18.45) and rolls away with the date -> Dahroor stays frozen holding the glass, looks at the empty spot,
+            # then at the glass in his grip: he let him out himself (chest sags)
             GX = 2.15 - CXH
             sit = PP(t, 14.6, 15.0)
-            wave = 16.5 < t < 18.5
-            to_mouth = kp(t, [(18.7, 0.), (19.35, 1.)])
-            hug = kp(t, [(14.7, 0.), (15.1, 1.)])
-            filfil(t, GX, drop=-.08 * sit, lean=-4, head=kp(t, [(16.3, 0.), (16.7, 8.), (19.35, 14.)]), expr='smile' if t > 16.3 else 'sneak_back',
-                   arm=(lerp(0, WAVE_A, PP(t, 16.3, 16.55)) * (1 - PP(t, 18.5, 18.7)) + (math.sin(t * 15) * 18 if wave else 0),
-                        (math.sin(t * 15 + 1.2) * 30 if wave else 0)),                                            # the free paw waves at Dahroor
-                   arm_near=(14 * to_mouth, 18 * to_mouth))                                                      # this paw holds the date against his chest
-            if t >= 14.7:
+            wave = 16.4 < t < 17.4
+            to_mouth = kp(t, [(17.3, 0.), (18.1, 1.)])
+            squash = kp(t, [(LIFT0 + .1, 0.), (LIFT1 - .05, 1.)])
+            if t < ROLL0:
+                filfil(t, GX, drop=-.08 * sit - .16 * squash, lean=-4 + 22 * squash, head=kp(t, [(16.3, 0.), (16.7, 8.), (18.1, 14.)]) - 10 * squash,
+                       expr=('surprised' if squash > .5 else ('smile' if 16.0 < t < 16.4 else 'sneak_back')),
+                       arm=(lerp(0, WAVE_A, PP(t, 16.3, 16.55)) * (1 - PP(t, 17.3, 17.5)) + (math.sin(t * 15) * 18 if wave else 0),
+                            (math.sin(t * 15 + 1.2) * 30 if wave else 0)),                                            # the free paw waves at Dahroor
+                       arm_near=(14 + 20 * to_mouth, 18 + 25 * to_mouth))                                                      # this paw carries the date up to his mouth
                 date.scale = (0, 1, 0); paw_cover.hide_render = False
-                date_mesh_from('Body', 'chest', .05 * to_mouth, rot=8 - 8 * to_mouth, blend=PP(t, 14.7, 15.1))      # middle of the chest, under the smile; lifts a touch at the end
-            else: date_from('Paw.Far', 'fist')
-            if t > 19.45:   # glass whisked away -> he curls up and rolls off (chase begins)
-                filfil(t, GX + 1.6 * EASE['in'](PP(t, 19.8, 21.0)), curl=1 if t > 19.75 else 0, roll=-(t - 19.75) * 520)
-                if t > 19.75: date.scale = (0, 1, 0)
-        # the glass: from the table end, flipped over him (14.45-14.8), lifted in a hurry at 19.45
+                date_mesh_up(to_mouth, blend=PP(t, 14.7, 15.1))      # chest -> just under his mouth (17.3-18.1)
+            else:   # curled into a ball (the date inside), rolls right behind Dahroor's back and out of the shot
+                kk = PP(t, ROLL0, ROLL1)
+                date.scale = (0, 1, 0); date_m.hide_render = True; paw_cover.hide_render = True
+                filfil(t, GX + 6.2 * EASE['in'](kk), curl=1, hide=t > ROLL1, roll=-(t - ROLL0) * 700)
+            if t < 14.7: date_from('Paw.Far', 'fist')
+        # the glass: from the table end, flipped over him (14.45-14.8), lifted in a hurry at LIFT0 and kept aloft in Dahroor's grip
         if 14.45 <= t < 14.8:
             kk = EASE['in'](PP(t, 14.45, 14.8)); glass_front.scale = (1.35, 1, 1.35)
             glass_front.location = (lerp(GLASS_BACK_X, 2.15, kk), -1.2, 1.2 * math.sin(kk * math.pi) + kk * 1.6)
             glass_front.rotation_euler = (0, -math.radians(-180 * kk), 0)
             glass_back.scale = (0, 1, 0)
-        elif 14.8 <= t < 19.45:
-            glass_front.scale = (1.35, 1, 1.35); glass_front.location = (2.15, -1.2, 1.6 + math.sin((t - 14.8) * 40) * .03 * (1 - PP(t, 14.8, 15.1)))
-            glass_front.rotation_euler = (0, -math.radians(-180), 0); glass_back.scale = (0, 1, 0)
-        elif 19.45 <= t < 20.1:
-            kk = PP(t, 19.45, 20.1); glass_front.scale = (1.35, 1, 1.35)
-            glass_front.location = (lerp(2.15, GLASS_BACK_X, kk), -1.2, 1.6 * (1 - kk) + math.sin(kk * math.pi) * 1.0)
-            glass_front.rotation_euler = (0, -math.radians(-180 * (1 - EASE['io'](kk))), 0); glass_back.scale = (0, 1, 0)
+        elif 14.8 <= t < 21.0:
+            up = EASE['out'](PP(t, LIFT0, LIFT1))
+            hold = math.sin((t - LIFT1) * 22) * .035 * (1 - PP(t, LIFT1, LIFT1 + .6)) if t > LIFT1 else 0.     # it wobbles when he grabs it
+            glass_front.scale = (1.35, 1, 1.35); glass_front.location = (lerp(2.15, 2.8, up), -1.2, 1.6 + 1.0 * up + hold + math.sin((t - 14.8) * 40) * .03 * (1 - PP(t, 14.8, 15.1)))
+            glass_front.rotation_euler = (0, -math.radians(-180 + 14 * up), 0); glass_back.scale = (0, 1, 0)
         else:
             glass_back.scale = (1.35, 1, 1.35)
         # Dahroor
@@ -490,13 +503,21 @@ def apply(t):
         elif t < 15.0:
             swing = kp(t, [(14.25, 0.), (14.45, 10.), (14.8, -20.), (15.0, 0.)])
             dahroor(t, RX_GUARD, head=swing, neck=swing * .5, expr='surprised' if t < 14.45 else None, lean=-4)
-        elif t < 19.45:
+        elif t < LIFT0:
             bend = kp(t, [(15.0, 0.), (15.9, 1.)])
-            shock = t > 17.0
-            dahroor(t, lerp(RX_GUARD, 3.35, bend), lean=lerp(0, -14, bend), neck=lerp(0, 22, bend), head=lerp(0, 16, bend) + (6 if shock else 0),
-                    expr='surprised' if shock else None, chest=-.05 * bend)
+            follow = kp(t, [(17.3, 0.), (18.1, 1.)])                          # his eyes/head follow the date up to Filfil's mouth
+            alarm = t > 18.1
+            dahroor(t, lerp(RX_GUARD, 3.35, bend), lean=lerp(0, -14, bend), neck=lerp(0, 22, bend) + 4 * follow, head=lerp(0, 16, bend) + 8 * follow + (6 if alarm else 0),
+                    expr='surprised' if alarm else None, chest=-.05 * bend + .09 * PP(t, 18.1, 18.3))     # chest puffs as he realises
+        elif t < LIFT1:      # the hurried lift: he jerks upright, glass goes up
+            k_ = PP(t, LIFT0, LIFT1)
+            dahroor(t, 3.35, lean=lerp(-14, 6, EASE['out'](k_)), neck=lerp(26, -8, EASE['out'](k_)), head=lerp(30, -4, k_), expr='surprised', chest=.09)
         else:
-            dahroor(t, 3.35, lean=-8, neck=kp(t, [(19.45, 22.), (19.7, -10.)]), head=kp(t, [(19.45, 16.), (19.7, -6.)]), expr='surprised')
+            # frozen with the glass up: looks at the empty spot (19.75), then up at the glass in his grip (20.35); the puffed chest sags
+            spot = PP(t, 19.5, 19.8) * (1 - PP(t, 20.3, 20.5))
+            sag = PP(t, 20.4, 20.85)
+            dahroor(t, 3.35, lean=lerp(6, -16, spot) + 4 * sag, neck=lerp(-8, 24, spot) + 6 * sag, head=lerp(-4, 20, spot) - 10 * sag,
+                    expr='surprised_up' if t > 20.4 else 'surprised', chest=lerp(.09, -.1, sag))
         return
     # ================================================= 4. 21-31  THE CHASE (teapot)
     if t < 31.0:

@@ -34,10 +34,10 @@ put(sfx, pop(), 14.15, .5); put(sfx, slide(1500, 500, .35), 14.3, .3)           
 put(sfx, swish(.35), 14.45, .4); put(sfx, thunk(), 14.8, .9); put(sfx, glass(.7, 2400, .5), 14.8, .5)
 for k, d in enumerate([4, 7, 9]): put(mus, pluck(hz(HIJ[d]), .9, .7), 15.05 + k * .16, .38)
 phrase(15.0, 15.9, 80, [0, None, None, 1, None, None], -12, .28)                             # ... silence while he peers 15.9-17.0
-put(sfx, slide(1400, 300, .6), 17.0, .35)                                                    # the shock
+put(sfx, slide(1400, 300, .6), 18.1, .35)                                                    # the shock
 for k, d in enumerate([7, 9, 7]): put(mus, pluck(hz(HIJ[d] + 12), .3, .7), 17.45 + k * .22, .3)   # cheeky wave
 put(sfx, chomp(), 19.2, .35)
-put(sfx, swish(.6), 19.45, .5); put(sfx, pop(), 19.75, .4)                                  # glass whisked up, he curls
+put(sfx, swish(.6), 18.35, .5); put(sfx, pop(), 18.75, .4); put(sfx, slide(500, 150, .9), 20.4, .3)   # glass yanked up / he curls / Dahroor deflates                                  # glass whisked up, he curls
 # 4. the chase (21-31)
 phrase(20.0, 23.55, 152, [0, 1, 2, 1, 3, 2, 4, 3, 5, 4, 6, 5, 7, 6, 4, 2], -12, .33, drums=['D', 't', 't', 'D', 't', None, 'D', 't'])
 put(sfx, thunk(), 23.6, .8); put(sfx, boing(110, .7), 23.62, .5)
@@ -65,7 +65,7 @@ for d in (0, 4, 7): put(mus, pluck(hz(HIJ[d]), 1.5, .6), 44.2, .3)
 env = np.ones(n)
 def duck(a, b, lvl):
     i, j = int(a * SR), int(b * SR); env[i:j] = np.minimum(env[i:j], lvl)
-duck(15.9, 17.0, 0.); duck(HIT - .05, HIT + 1.6, 0.)
+duck(15.9, 18.1, 0.); duck(HIT - .05, HIT + 1.6, 0.)
 mix = mus * env + sfx
 mix *= np.clip((45.0 - np.arange(n) / SR) / .4, 0, 1)
 mix = np.tanh(mix * .9); mix /= np.max(np.abs(mix)) + 1e-9; mix *= .9
