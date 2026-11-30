@@ -190,6 +190,11 @@ def shoulder_and_reach(dg, side='Far'):
 def paw_tip(dg, side='Far'):
     h = hedge.evaluated_get(dg); return h.matrix_world @ h.pose.bones['Paw.' + side].tail
 GRIP_NEAR_OFF = Vector((-.07, 0, -.025))
+# feet stay flat on the table: each foot bone aims at a toe target (heel = ankle IK target, toe = this one)
+for side, k in (('L', 'toe_L'), ('R', 'toe_R')):
+    e = bpy.data.objects.new('T_' + k, None); (CH if SPLIT else sc.collection).objects.link(e); T[k] = e
+    c = hedge.pose.bones['Foot.' + side].constraints.new('IK'); c.target = e; c.chain_count = 1; c.use_stretch = False
+apply_rest_toes = True
 # elbows bend up and out (pole target above him), never down onto the belly
 POLE = bpy.data.objects.new('T_elbow_pole', None); (CH if SPLIT else sc.collection).objects.link(POLE)
 for b in ('Paw.Far', 'Paw.Near'):
@@ -215,7 +220,8 @@ def apply(t):
         brot(hedge, 'Spines', lag(spine_c, t, .08)); brot(hedge, 'Head', lag(head_c, t, .04))
         hedge.pose.bones['Body'].scale = (1, 1, 1)
         hedge.location = H0.copy(); hedge.rotation_euler = (0, 0, 0)
-        for k in ('heel_L', 'heel_R'): T[k].location = REST[k] + Vector((heel_dig(t) * .5, 0, heel_dig(t) * .3))
+        for k in ('heel_L', 'heel_R'): T[k].location = REST[k] + Vector((0, 0, heel_dig(t) * .3))     # heels press, never slide
+        for k in ('toe_L', 'toe_R'): T[k].location = REST[k].copy()
         bowl = BOWL.copy(); srot = SPOON_ROT + math.sin(t * 60) * .25 * clamp((t - 1.3) / .5)
         # eyes: pupils travel down to his toe through painted in-betweens, then his own strained face takes over
         face('Filfil_toe1' if t < .14 else 'Filfil_toe2' if t < .24 else 'Filfil_toe3' if t < .62 else None)
@@ -243,6 +249,9 @@ def apply(t):
         for k in ('heel_L', 'heel_R'):
             v = REST[k] + Vector((dx, 0, dz + (.1 * math.sin(math.pi * u) if air else 0)))
             T[k].location = rot2(v, tilt, pivot)
+        for k in ('toe_L', 'toe_R'):
+            v = REST[k] + Vector((dx, 0, dz + (.1 * math.sin(math.pi * u) if air else 0)))
+            T[k].location = rot2(v, tilt, pivot)
         # the spoon stays in his fists: it rides rigidly with him
         b0 = BOWL + Vector((dx, 0, dz)); bowl = rot2(b0, tilt, pivot); srot = SPOON_ROT + tilt
         face('Filfil_surprised' if t < LAND + .35 else None)
@@ -261,6 +270,13 @@ def apply(t):
     brot(rooster, 'Tail', math.sin(t * 2.0) * 3); brot(rooster, 'Wing', math.sin(t * 2.2) * 1.5)
 
 if SPLIT: sc.view_layers[0].layer_collection.children['CHARS'].exclude = False   # characters evaluated while solving
+def _rest_toes():
+    for b in hedge.pose.bones: b.location = (0, 0, 0); b.rotation_quaternion = (1, 0, 0, 0)
+    for k in ('toe_L', 'toe_R'): T[k].location = (0, 0, -50)          # far away + chain 1: harmless while measuring
+    dg = ev(); he = hedge.evaluated_get(dg)
+    for side, k in (('L', 'toe_L'), ('R', 'toe_R')):
+        REST[k] = he.matrix_world @ he.pose.bones['Foot.' + side].tail
+_rest_toes()
 def fit_grip():
     global H0
     x0 = H0.x

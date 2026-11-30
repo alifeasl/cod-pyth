@@ -1,0 +1,25 @@
+{
+ "shot": "v3/shot_pull_smooth.py",
+ "fps": 24,
+ "frames": 72,
+ "release_s": 1.96,
+ "land_s": 2.3,
+ "toe_lift_s": [
+  1.72,
+  1.95
+ ],
+ "grip_gap_max_during_pull": 0.0,
+ "hip_x_rest": -0.653,
+ "hip_x_peak_pull": -0.685,
+ "hip_z_rest": 0.162,
+ "hip_z_peak_pull": 0.126,
+ "arm_extension_near": [
+  0.79,
+  0.89
+ ],
+ "pull_amplitude_K": 0.29,
+ "note": "values measured with the 'Chars' layer evaluated; see ANIMATION_NOTES.md > checks",
+ "heel_x_during_pull": -0.834,
+ "toe_x_drift_max_during_pull": 0.003,
+ "check": "check_shot.py -> RESULT OK"
+}
