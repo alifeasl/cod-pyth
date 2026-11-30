@@ -20,7 +20,7 @@ fc = []; fade = 2 / 24
 for i, (_, _, a, b) in enumerate(SEG):
     d = b - a
     flip = ',hflip' if SEG[i][0].endswith('_flip') else ''
-    fc.append(f'[{i}:v]trim={a}:{b},setpts=PTS-STARTPTS,scale=1280:720:flags=lanczos,fps=24,format=yuv420p{flip}[v{i}]')
+    fc.append(f'[{i}:v]trim={a}:{b},setpts=PTS-STARTPTS,scale=1280:720:flags=lanczos,fps=24,setsar=1,format=yuv420p{flip}[v{i}]')
     fc.append(f'[{i}:a]atrim={a}:{b},asetpts=PTS-STARTPTS,aresample=44100,aformat=channel_layouts=stereo,'
               f'afade=t=in:d={fade},afade=t=out:st={d - fade:.4f}:d={fade}[a{i}]')
 fc.append(''.join(f'[v{i}][a{i}]' for i in range(len(SEG))) + f'concat=n={len(SEG)}:v=1:a=1[v][a]')

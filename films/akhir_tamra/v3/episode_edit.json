@@ -1,0 +1,57 @@
+{
+ "segments": [
+  [
+   "film",
+   "Akhir_Tamra_preview_720p.mp4",
+   0.0,
+   9.0
+  ],
+  [
+   "pull",
+   "pull_smooth_test.mp4",
+   0.0,
+   3.0
+  ],
+  [
+   "film",
+   "Akhir_Tamra_preview_720p.mp4",
+   12.0,
+   21.0
+  ],
+  [
+   "chase_flip",
+   "chase_test.mp4",
+   0.0,
+   5.0
+  ],
+  [
+   "film",
+   "Akhir_Tamra_preview_720p.mp4",
+   27.9,
+   45.0
+  ]
+ ],
+ "cuts": [
+  [
+   "film",
+   0.0
+  ],
+  [
+   "pull",
+   9.0
+  ],
+  [
+   "film",
+   12.0
+  ],
+  [
+   "chase_flip",
+   21.0
+  ],
+  [
+   "film",
+   26.0
+  ]
+ ],
+ "duration": 43.1
+}
