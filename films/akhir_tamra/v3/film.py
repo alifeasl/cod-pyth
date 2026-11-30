@@ -292,7 +292,7 @@ def date_from(bone, key, dz=0., scale=None, rot=None):
 
 # ---------------------------------------------------------------------- character appliers
 def filfil(t, x, z=0., face=1, lean=0., drop=0., back=0., head=0., spines=0., expr=None, curl=0., roll=0.,
-           heels=None, paws=None, arm=None, arm_near=None, tilt=0., hide=False):
+           heels=None, paws=None, arm=None, arm_near=None, tilt=0., hide=False, idle=0.):
     """paws: (far, near) world targets or None (arms free). heels: (L, R) world targets or None (planted under him)."""
     if curl > .5 or hide:
         H_ART.hide_render = True; show_expr('Filfil_', None)
@@ -301,6 +301,8 @@ def filfil(t, x, z=0., face=1, lean=0., drop=0., back=0., head=0., spines=0., ex
         hedge.location = (x - 50, -.5, H_Z)     # parked far away
         return
     ball.hide_render = True; H_ART.hide_render = False
+    if idle:
+        l_, n_, h_, t_, c_ = life(t + 1.3, idle); drop += c_ * .5; head += h_ * .8; lean += l_ * .5
     show_expr('Filfil_', ('Filfil_' + expr) if expr else None)
     hedge.scale = (SH * face, SH, SH)
     base = V(x + (2 * CXH if face < 0 else 0), H_Z + z, -.5)
@@ -324,8 +326,15 @@ def filfil(t, x, z=0., face=1, lean=0., drop=0., back=0., head=0., spines=0., ex
         C['paw_far'].influence = 1; C['paw_near'].influence = 1
         T['paw_far'].location, T['paw_near'].location = paws
 
-def dahroor(t, x, face=1, lean=0., neck=0., head=0., expr=None, feet=None, chest=0., tail=None, wing=0., foot_rot=0., pivot=None, rot=0., z=0.):
+def life(t, k=1.):
+    """idle life: breathing + slow weight sway; neck/head/tail follow later (overlapping action). Returns lean, neck, head, tail, chest offsets"""
+    sw = lambda tt: math.sin(tt * 2 * math.pi / 4.6); br = math.sin(t * 2 * math.pi / 2.4)
+    return (-3.0 * sw(t) * k, -2.5 * sw(t - .18) * k, (3.5 * sw(t - .40) + 1.5 * br) * k, 6 * sw(t - .55) * k + 2 * math.sin(t * 2 * math.pi / 1.7) * k, .035 * br * k)
+def dahroor(t, x, face=1, lean=0., neck=0., head=0., expr=None, feet=None, chest=0., tail=None, wing=0., foot_rot=0., pivot=None, rot=0., z=0., idle=0.):
     """face=1: looks left (as drawn); -1 mirrored to look right. feet=(front, back) world targets or None (stand)."""
+    if idle:
+        l_, n_, h_, t_, c_ = life(t, idle); lean += l_; neck += n_; head += h_; chest += c_
+        if tail is None: tail = t_
     rooster.scale = (SR * face, SR, SR)
     base = V(x + (2 * CXR if face < 0 else 0), R_Z + z, .2)
     if rot:
@@ -410,7 +419,7 @@ def apply(t):
         if 9.0 <= t < 9.4: expr = None   # the squint: his own drawn squeezed eye + gritted teeth
         if t < 6.6:
             cz = kp(t, [(6.0, -.95), (6.6, 0., 'out')])
-            filfil(t, HX_SPOON - .1, z=cz, expr='sneak')
+            filfil(t, HX_SPOON - .1, z=cz, expr='sneak', idle=1.)
         elif t < 10.85:
             paws = (spoon_at(bowl, srot, HANDLE_LEN), spoon_at(bowl, srot, HANDLE_LEN) + rot2(V(-.12, -.06), srot - SPOON_ROT, V(0, 0)))
             filfil(t, HX_SPOON, lean=lean + tremble, drop=drop, back=back, head=head, spines=spines, expr=expr, paws=paws)
@@ -440,7 +449,7 @@ def apply(t):
         watch = kp(t, [(6.0, 0.), (10.85, 6.), (11.0, 6.), (11.7, 16.), (11.9, 12.)])
         proud = PP(t, 12.0, 12.35)
         dahroor(t, RX_GUARD, neck=lerp(kp(t, [(6, 0.), (11.0, 2.), (11.7, 8.)]), -6, proud), head=lerp(watch, -14, proud),
-                expr='proud' if t > 12.2 else None, feet=(front, None), foot_rot=-18 * lift, chest=math.sin(t * 2.2) * .01)
+                expr='proud' if t > 12.2 else None, feet=(front, None), foot_rot=-18 * lift, chest=math.sin(t * 2.2) * .01, idle=1. - lift)
         T['r_back'].location = V(RX_GUARD, R_Z) + R_OFF['f_back']
         return
     # ================================================= 3. 13-21  THE ISTIKAN TRICK
@@ -503,10 +512,10 @@ def apply(t):
             glass_back.scale = (1.35, 1, 1.35)
         # Dahroor
         if eyes_shut:
-            dahroor(t, RX_GUARD, head=-14, neck=-6, expr='proud', chest=math.sin(t * 2.2) * .01)
+            dahroor(t, RX_GUARD, head=-14, neck=-6, expr='proud', chest=0., idle=1.)
         elif t < 15.0:
             swing = kp(t, [(14.25, 0.), (14.45, 10.), (14.8, -20.), (15.0, 0.)])
-            dahroor(t, RX_GUARD, head=swing, neck=swing * .5, expr='surprised' if t < 14.45 else None, lean=-4)
+            dahroor(t, RX_GUARD, head=swing, neck=swing * .5, expr='surprised' if t < 14.45 else None, lean=-4, idle=.5)
         elif t < LIFT0:
             bend = kp(t, [(15.0, 0.), (15.9, 1.)])
             follow = kp(t, [(17.3, 0.), (18.1, 1.)])                          # his eyes/head follow the date up to Filfil's mouth
@@ -604,7 +613,7 @@ def apply(t):
             turn = 1 if t > 32.3 else -1
             up = kp(t, [(32.8, 0.), (33.5, 1.)])
             filfil(t, BRAKE_X, face=turn, lean=kp(t, [(31.25, 14.), (31.5, -6.), (31.7, 0.)]), head=lerp(0, 24, up) if turn > 0 else 0,
-                   expr='surprised' if t < 32.8 else 'look_up', drop=-.04 * up)
+                   expr='surprised' if t < 32.8 else 'look_up', drop=-.04 * up, idle=.8)
             if t < 31.4:
                 date_from('Paw.Far', 'fist')
             elif t < 32.15:
@@ -634,7 +643,7 @@ def apply(t):
             stomp = kp(t, [(32.45, .35), (32.6, .45), (32.68, 0.)])
             up = kp(t, [(32.85, 0.), (33.6, 1.)]) - .45 * kp(t, [(38.45, 0.), (39.0, 1.)])     # eyes follow it up ... and back down
             front = V(handle_end.x + .12, handle_end.z + stomp)
-            dahroor(t, rx, feet=(front, None), neck=lerp(0, -10, up), head=lerp(0, -38, up), expr='surprised_up' if t > 32.8 else None, foot_rot=0)
+            dahroor(t, rx, feet=(front, None), neck=lerp(0, -10, up), head=lerp(0, -38, up), expr='surprised_up' if t > 32.8 else None, foot_rot=0, idle=.6)
             T['r_back'].location = V(rx, R_Z) + R_OFF['f_back']
         return
     # ================================================= 6. 39-45  THE PUNCHLINE
@@ -651,7 +660,7 @@ def apply(t):
     proud = PP(t, 43.1, 43.5)
     expr = 'surprised' if t < 39.4 else ('sneak' if t < 40.75 else ('look_up' if t < 41.35 else ('surprised' if t < 42.4 else ('smile' if t < 43.1 else 'proud'))))
     filfil(t, BRAKE_X, face=face, drop=-.05 * jolt - .12 * duck, lean=-30 * duck * face * 0 + 22 * duck, head=lerp(-6 * duck, 26, proud) + 8 * jolt,
-           expr=expr, arm=(lerp(0, -70, PP(t, 41.5, 41.7)), -30) if t > 41.5 else None)
+           expr=expr, arm=(lerp(0, -70, PP(t, 41.5, 41.7)), -30) if t > 41.5 else None, idle=1. - duck)
     if t < 41.5:
         date_from('Head', 'spike', -.06, rot=12 * face)
     elif t < 41.65:
@@ -672,7 +681,7 @@ def apply(t):
     vib = math.sin(t * 90) * 5 * (1 - PP(t, 41.6, 42.6)) if hit else 0
     rx = BRAKE_X + 2.35
     dahroor(t, rx, lean=lerp(lerp(0, 8, wind), -26, lunge), neck=lerp(lerp(0, 10, wind), 26, lunge) + vib, head=lerp(lerp(0, -6, wind), 20, lunge),
-            expr='surprised' if (40.25 < t < 41.2 or hit) else None)
+            expr='surprised' if (40.25 < t < 41.2 or hit) else None, idle=1. - wind)
     if lunge > 0:     # slide him so the beak tip meets the glass wall exactly at the hit (pass 2)
         base_r = rooster.location.copy(); base_f = T['r_front'].location.copy(); base_b = T['r_back'].location.copy()
         def beak_fn(lunge=lunge, base_r=base_r, base_f=base_f, base_b=base_b):
