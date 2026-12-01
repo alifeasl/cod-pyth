@@ -11,7 +11,7 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','
   const a=snap?process.argv.slice(3):process.argv.slice(2);
   const out=a[0], page=snap?a[1]:(a[2]||'promo.html'), fps=snap?30:+(a[1]||30);
   const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
-  const pg=await b.newPage({viewport:{width:540,height:960},deviceScaleFactor:snap?1:2});
+  const pg=await b.newPage({viewport:{width:+(process.env.W||540),height:+(process.env.H||960)},deviceScaleFactor:snap?1:+(process.env.DSF||2)});
   pg.on('pageerror',e=>console.error('PAGE ERROR',e.message));
   pg.on('console',m=>{if(m.type()==='error')console.error('CONSOLE',m.text());});
   await pg.route('http://local/**',r=>{
