@@ -56,13 +56,13 @@ def boy_front(d, x, y, arms="up_cake", look=0, mouth="smile"):
     # arms
     if arms == "up_cake":
         for sx in (-1, 1):
-            rrect(d, (x + sx * 50 - 14, y - 455, x + sx * 50 + 14, y - 215), 12, SHIRT)
-        ell(d, (x - 62, y - 477, x - 34, y - 447), SKIN)
-        ell(d, (x + 34, y - 477, x + 62, y - 447), SKIN)
+            rrect(d, (x + sx * 50 - 14, y - 330, x + sx * 50 + 14, y - 215), 12, SHIRT)
+        ell(d, (x - 62, y - 352, x - 34, y - 322), SKIN)
+        ell(d, (x + 34, y - 352, x + 62, y - 322), SKIN)
         # cake held overhead
-        rrect(d, (x - 46, y - 525, x + 46, y - 470), 8, CAKE)
-        poly(d, [(x - 46, y - 505), (x - 46, y - 525), (x + 46, y - 525), (x + 46, y - 505), (x + 30, y - 497), (x + 12, y - 509), (x - 8, y - 495), (x - 28, y - 508)], ICING)
-        ell(d, (x - 9, y - 547, x + 9, y - 527), (200, 60, 60))
+        rrect(d, (x - 46, y - 400, x + 46, y - 345), 8, CAKE)
+        poly(d, [(x - 46, y - 380), (x - 46, y - 400), (x + 46, y - 400), (x + 46, y - 380), (x + 30, y - 372), (x + 12, y - 384), (x - 8, y - 370), (x - 28, y - 383)], ICING)
+        ell(d, (x - 9, y - 422, x + 9, y - 402), (200, 60, 60))
     elif arms == "notebook":
         rrect(d, (x - 70, y - 240, x - 42, y - 150), 12, SHIRT)
         rrect(d, (x + 42, y - 240, x + 70, y - 165), 12, SHIRT)
